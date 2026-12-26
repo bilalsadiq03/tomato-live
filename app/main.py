@@ -7,7 +7,7 @@ from app.core.database import check_database, close_database
 from app.core.redis import check_redis, create_redis_client
 from app.core.exceptions import register_exception_handlers
 
-from app.api.routes import auth, evaluation, orders
+from app.api.routes import auth, evaluation, orders, riders
 
 
 settings = get_settings()
@@ -48,6 +48,7 @@ register_exception_handlers(app)
 app.include_router(auth.router)
 app.include_router(evaluation.router)
 app.include_router(orders.router)
+app.include_router(riders.router)
 
 
 @app.get("/", tags=["Health"])
