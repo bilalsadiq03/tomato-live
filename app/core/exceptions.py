@@ -1,4 +1,4 @@
-from fastapi import HTTPException, Request
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
@@ -22,3 +22,8 @@ async def validation_exception_handler(
         status_code=422,
         content={"detail": exc.errors()},
     )
+
+
+def register_exception_handlers(app: FastAPI) -> None:
+    app.add_exception_handler(HTTPException, http_exception_handler)
+    app.add_exception_handler(RequestValidationError, validation_exception_handler)

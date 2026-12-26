@@ -1,59 +1,66 @@
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, HTTPException
-from fastapi.exceptions import RequestValidationError
+from fastapi import FastAPI
 
-from app.core.config import settings
-from app.core.database import close_database
-from app.core.exceptions import (
-    http_exception_handler,
-    validation_exception_handler,
-)
-from app.core.redis import create_redis_client
+from app.core.config import get_settings
+from app.core.database import check_database, close_database
+from app.core.redis import check_redis, create_redis_client
+from app.core.exceptions import register_exception_handlers
 
-from app.api.routes.health import router as health_router
-from app.api.routes.auth import router as auth_router
-from app.api.routes.evaluation import router as evaluation_router
+from app.api.routes import auth, evaluation, orders
+
+
+settings = get_settings()
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    app.state.redis = create_redis_client()
+    # Initialize Redis connection.
+    redis = create_redis_client()
+    app.state.redis = redis
 
-    try:
-        yield
-    finally:
-        await app.state.redis.aclose()
-        await close_database()
+    # Verify infrastructure connections.
+    await check_database()
+    await check_redis(redis)
+
+    print("Tomato Live API started successfully.")
+
+    yield
+
+    # Close connections during shutdown.
+    await redis.aclose()
+    await close_database()
+
+    print("Tomato Live API shut down.")
 
 
 app = FastAPI(
     title=settings.APP_NAME,
-    description="Order dispatch and live tracking backend",
+    description="Real-time food delivery and rider dispatch backend.",
     version="1.0.0",
-    docs_url="/docs",
     lifespan=lifespan,
 )
 
-app.add_exception_handler(
-    HTTPException,
-    http_exception_handler,
-)
+# Register consistent error responses.
+register_exception_handlers(app)
 
-app.add_exception_handler(
-    RequestValidationError,
-    validation_exception_handler,
-)
-
-app.include_router(health_router, prefix="/api")
+# Register API routers.
+app.include_router(auth.router)
+app.include_router(evaluation.router)
+app.include_router(orders.router)
 
 
-@app.get("/")
+@app.get("/", tags=["Health"])
 async def root():
     return {
         "message": "Welcome to Tomato Live API",
         "status": "running",
     }
 
-app.include_router(auth_router, prefix="/api")
-app.include_router(evaluation_router, prefix="/api")
+
+@app.get("/api/health", tags=["Health"])
+async def health_check():
+    return {
+        "status": "healthy",
+        "service": "tomato-live",
+    }
