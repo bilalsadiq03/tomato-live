@@ -12,5 +12,9 @@ def create_redis_client() -> Redis:
     )
 
 
+def get_redis() -> Redis:
+    return create_redis_client()
+
+
 async def check_redis(redis: Redis) -> bool:
     return bool(await redis.ping())

@@ -58,7 +58,7 @@ async def get_rider_location(
 
     age = time.time() - float(last_seen)
 
-    if age > OFFLINE_AFTER_SECONDS:
+    if age >= OFFLINE_AFTER_SECONDS:
         return None
 
     return {
@@ -101,7 +101,7 @@ async def find_nearby_riders(
         age = time.time() - float(last_seen)
 
         # Ignore offline riders.
-        if age > OFFLINE_AFTER_SECONDS:
+        if age >= OFFLINE_AFTER_SECONDS:
             continue
 
         rider_lng, rider_lat = coordinates
