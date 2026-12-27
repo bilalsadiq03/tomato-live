@@ -19,6 +19,10 @@ class Settings(BaseSettings):
 
     ENABLE_EVAL_ENDPOINTS: bool = False
 
+    RATE_LIMIT_ENABLED: bool = True
+    RATE_LIMIT_REQUESTS: int = 5000
+    RATE_LIMIT_WINDOW_SECONDS: int = 60
+
     model_config = SettingsConfigDict(
         env_file=".env",
         env_file_encoding="utf-8",

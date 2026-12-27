@@ -6,8 +6,9 @@ from app.core.config import get_settings
 from app.core.database import check_database, close_database
 from app.core.redis import check_redis, create_redis_client
 from app.core.exceptions import register_exception_handlers
+from app.core.rate_limit import RateLimitMiddleware
 
-from app.api.routes import auth, evaluation, orders, riders
+from app.api.routes import auth, evaluation, orders, riders, payments, support
 
 
 settings = get_settings()
@@ -43,12 +44,15 @@ app = FastAPI(
 
 # Register consistent error responses.
 register_exception_handlers(app)
+app.add_middleware(RateLimitMiddleware)
 
 # Register API routers.
 app.include_router(auth.router)
 app.include_router(evaluation.router)
 app.include_router(orders.router)
 app.include_router(riders.router)
+app.include_router(payments.router)
+app.include_router(support.router)
 
 
 @app.get("/", tags=["Health"])

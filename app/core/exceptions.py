@@ -9,7 +9,7 @@ async def http_exception_handler(
 ) -> JSONResponse:
     return JSONResponse(
         status_code=exc.status_code,
-        content={"detail": exc.detail},
+        content={"error": {"code": "http_error", "message": str(exc.detail)}},
         headers=exc.headers,
     )
 
@@ -20,7 +20,7 @@ async def validation_exception_handler(
 ) -> JSONResponse:
     return JSONResponse(
         status_code=422,
-        content={"detail": exc.errors()},
+        content={"error": {"code": "validation_error", "message": "Request validation failed", "details": exc.errors()}},
     )
 
 

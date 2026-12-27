@@ -16,7 +16,7 @@ from app.models.actors import Customer, Restaurant, Rider
 from app.schemas.evaluation import CreateActorsRequest
 
 
-router = APIRouter(prefix="/eval", tags=["Evaluation"])
+router = APIRouter(prefix="/api/eval", tags=["Evaluation"])
 
 
 @router.post("/actors")
