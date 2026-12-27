@@ -4,7 +4,7 @@ import json
 import uuid
 from decimal import Decimal
 
-from fastapi import APIRouter, Depends, Header, HTTPException
+from fastapi import APIRouter, Depends, Header, HTTPException, Request
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.exc import IntegrityError
@@ -19,6 +19,7 @@ from app.schemas.orders import (
     OrderStatusRequest,
 )
 from app.services.order_state import validate_transition
+from app.services.dispatch_queue import enqueue_order
 
 
 router = APIRouter(prefix="/api/orders", tags=["Orders"])
@@ -206,6 +207,7 @@ async def get_order(
 async def update_order_status(
     order_id: uuid.UUID,
     data: OrderStatusRequest,
+    request: Request,
     current_user=Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
@@ -277,8 +279,7 @@ async def update_order_status(
     else:
         raise HTTPException(400, "Unknown order status")
 
-    # Payment confirmation is implemented in Module 6.
-    # Until then, orders cannot be accepted.
+    # Restaurant acceptance is blocked until the provider webhook marks payment paid.
     if new_status == "ACCEPTED" and order.payment_status != "PAID":
         raise HTTPException(409, "Order payment has not succeeded")
 
@@ -291,5 +292,14 @@ async def update_order_status(
 
     await db.commit()
     await db.refresh(order)
+
+    # READY dispatch is queued only after the state change commits.
+    if new_status == "READY":
+        await enqueue_order(request.app.state.redis, str(order.id))
+
+    await request.app.state.redis.publish(
+        f"order:{order.id}:events",
+        json.dumps({"type": "status", "order_id": str(order.id), "status": order.status}),
+    )
 
     return order

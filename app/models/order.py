@@ -62,6 +62,10 @@ class Order(Base):
         nullable=False,
     )
 
+    delay_reason: Mapped[str | None] = mapped_column(
+        String(80), nullable=True,
+    )
+
     rider_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("riders.id"),
         nullable=True,
